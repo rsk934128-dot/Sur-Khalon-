@@ -92,3 +92,83 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         Log.e(TAG, "Failed to initialize Firebase App Check", e)
     }
 }
+
+private fun debugStorePrefs(context: Context): android.content.SharedPreferences? {
+    val appContext = context.applicationContext ?: context
+    if (!ensureFirebaseInitialized(appContext)) return null
+    val persistenceKey = FirebaseApp.getInstance().persistenceKey
+    return appContext.getSharedPreferences(
+        "$DEBUG_STORE_PREFIX$persistenceKey",
+        Context.MODE_PRIVATE
+    )
+}
+
+fun getCurrentAppCheckDebugToken(context: Context): String? {
+    if (!BuildConfig.DEBUG) return null
+    return try {
+        debugStorePrefs(context)?.getString(DEBUG_SECRET_KEY, null)?.takeIf { it.isNotBlank() }
+    } catch (e: Exception) {
+        Log.e(TAG, "Failed to read App Check debug token", e)
+        null
+    }
+}
+
+fun saveAppCheckDebugToken(context: Context, token: String): Boolean {
+    if (!BuildConfig.DEBUG) return false
+    val trimmed = token.trim()
+    if (trimmed.isEmpty()) return false
+    return try {
+        debugStorePrefs(context)
+            ?.edit()
+            ?.putString(DEBUG_SECRET_KEY, trimmed)
+            ?.commit()
+            ?: false
+    } catch (e: Exception) {
+        Log.e(TAG, "Failed to save App Check debug token", e)
+        false
+    }
+}
+
+fun isAppCheckErrorMessage(message: String?): Boolean {
+    if (message.isNullOrBlank()) return false
+    val lower = message.lowercase()
+    return "app check" in lower ||
+        "appcheck" in lower ||
+        "debug token" in lower ||
+        "recaptcha" in lower ||
+        "ডিবাগ টোকেন" in lower ||
+        "অ্যাপ চেক" in lower
+}
+
+fun isAppCheckError(throwable: Throwable?): Boolean {
+    var current = throwable
+    while (current != null) {
+        if (isAppCheckErrorMessage(current.message)) return true
+        current = current.cause
+    }
+    return false
+}
+
+fun formatAiErrorMessage(
+    throwable: Throwable?,
+    isBangla: Boolean,
+    fallback: String,
+): String {
+    if (isAppCheckError(throwable)) {
+        return if (BuildConfig.DEBUG) {
+            if (isBangla) {
+                "Firebase App Check টোকেন অনুমোদিত নয়। এটি একটি Debug বিল্ড—নিচের 'App Check সেটআপ' বাটনে ট্যাপ করে আপনার ডিবাগ টোকেন কপি বা সংরক্ষণ করুন এবং অ্যাপটি পুনরায় চালু করুন।"
+            } else {
+                "Firebase App Check token is not registered for this Debug build. Tap \"Fix App Check\" below to copy your device debug token or paste a registered token, then restart the app."
+            }
+        } else {
+            if (isBangla) {
+                "Firebase App Check যাচাইকরণ ব্যর্থ হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন অথবা নিবন্ধিত Release APK ও সঠিক reCAPTCHA কনফিগারেশন দিয়ে পুনরায় চেষ্টা করুন।"
+            } else {
+                "Firebase App Check verification failed. Please check your internet connection or reinstall a properly configured Release APK with a valid reCAPTCHA site key."
+            }
+        }
+    }
+    return throwable?.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
+}
+

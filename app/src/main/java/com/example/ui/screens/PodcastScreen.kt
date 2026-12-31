@@ -72,6 +72,7 @@ import com.example.ui.DialogueLine
 import com.example.ui.DialogueTemplate
 import com.example.ui.INLINE_EMOTION_TAGS
 import com.example.ui.SynthesisUiState
+import com.example.ui.components.AiErrorCard
 import com.example.ui.components.AnimatedGeneratingBars
 import com.example.ui.components.BackgroundMusicMixerCard
 import com.example.ui.components.MasteringEffectsCard
@@ -555,17 +556,10 @@ fun PodcastScreen(
                     }
 
                     is SynthesisUiState.Error -> {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.errorContainer,
-                        ) {
-                            Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(synthesisState.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
-                            }
-                        }
+                        AiErrorCard(
+                            message = synthesisState.message,
+                            lang = lang,
+                        )
                     }
 
                     else -> Unit

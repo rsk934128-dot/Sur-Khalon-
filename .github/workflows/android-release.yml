@@ -74,6 +74,15 @@ jobs:
             exit 1
           fi
           echo "Verified app/google-services.json for com.aistudio.swarclone.kxvrtb."
+          if [ -f app/src/main/res/values/firebase_applet_config.xml ]; then
+            if grep -q "recaptcha-site-key-pending-publish" app/src/main/res/values/firebase_applet_config.xml; then
+              echo "::warning::firebase_applet_config.xml still has a placeholder recaptcha_site_key. Release APKs may fail App Check."
+            else
+              echo "Verified recaptcha_site_key in app/src/main/res/values/firebase_applet_config.xml."
+            fi
+          else
+            echo "::warning::app/src/main/res/values/firebase_applet_config.xml is missing. Release APKs may fail App Check."
+          fi
 
       - name: Ensure debug.keystore is available
         run: |
@@ -212,13 +221,13 @@ jobs:
             echo ""
             echo "### ডাউনলোড ও ইনস্টল (Download & Install)"
             if [ "$BUILT_RELEASE" = "true" ]; then
-              echo "- **Signed Release APK:** \`SwarClone-${TAG}-release.apk\` (recommended for daily installation)"
+              echo "- **Signed Release APK:** \`SwarClone-${TAG}-release.apk\` (recommended — uses Firebase App Check with reCAPTCHA Enterprise)"
             fi
             if [ "$BUILT_DEBUG" = "true" ]; then
-              echo "- **Debug/Test APK:** \`SwarClone-${TAG}-debug.apk\` (ready to install directly for testing)"
+              echo "- **Debug/Test APK:** \`SwarClone-${TAG}-debug.apk\` (note: Debug builds use Firebase App Check Debug Provider — register the device debug token via the in-app **Fix App Check** dialog in Firebase Console → App Check → Apps → Manage debug tokens)"
               if [ "$BUILT_RELEASE" != "true" ]; then
                 echo ""
-                echo "> _Tip: To publish a signed Release APK, add \`KEYSTORE_BASE64\`, \`STORE_PASSWORD\`, and \`KEY_PASSWORD\` (with key alias \`upload\`) under **Settings → Secrets and variables → Actions**._"
+                echo "> _Tip: To publish a signed Release APK that works on any phone without manual debug tokens, add \`KEYSTORE_BASE64\`, \`STORE_PASSWORD\`, and \`KEY_PASSWORD\` (with key alias \`upload\`) under **Settings → Secrets and variables → Actions**._"
               fi
             fi
             echo ""

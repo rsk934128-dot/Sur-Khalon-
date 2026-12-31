@@ -78,6 +78,7 @@ import com.example.data.audio.WavAudioUtils
 import com.example.ui.AppLanguage
 import com.example.ui.VoiceAnalysisUiState
 import com.example.ui.VoiceInputMode
+import com.example.ui.components.AiErrorCard
 import com.example.ui.components.AnimatedGeneratingBars
 import com.example.ui.components.LiveAmplitudeWaveform
 import com.example.ui.tr
@@ -772,30 +773,10 @@ fun AddVoiceSheet(
                 }
 
                 if (analysisState is VoiceAnalysisUiState.Error) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.Top,
-                        ) {
-                            Icon(
-                                Icons.Outlined.ErrorOutline,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(20.dp).padding(top = 2.dp),
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = analysisState.message,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                            )
-                        }
-                    }
+                    AiErrorCard(
+                        message = analysisState.message,
+                        lang = lang,
+                    )
                 }
 
                 val isAnalyzing = analysisState is VoiceAnalysisUiState.Analyzing

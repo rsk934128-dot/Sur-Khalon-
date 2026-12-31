@@ -15,6 +15,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -105,6 +107,7 @@ import com.example.ui.SynthesisUiState
 import com.example.ui.TonePreset
 import com.example.ui.VOICE_PACE_PRESETS
 import com.example.ui.VOICE_TONE_PRESETS
+import com.example.ui.components.AiErrorCard
 import com.example.ui.components.AnimatedGeneratingBars
 import com.example.ui.components.BackgroundMusicMixerCard
 import com.example.ui.components.MasteringEffectsCard
@@ -116,6 +119,7 @@ import com.example.ui.estimateSpeechStats
 import com.example.ui.splitTextIntoChapters
 import com.example.ui.tr
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CloneStudioScreen(
     lang: AppLanguage,
@@ -770,11 +774,10 @@ fun CloneStudioScreen(
                         Text(tr(lang, "আবেগ ও ধরন", "Tone & Emotion"), style = MaterialTheme.typography.titleSmall)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         VOICE_TONE_PRESETS.forEach { tone ->
                             FilterChip(
@@ -943,18 +946,10 @@ fun CloneStudioScreen(
                     }
 
                     is SynthesisUiState.Error -> {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-                        ) {
-                            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(24.dp))
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(synthesisState.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
-                            }
-                        }
+                        AiErrorCard(
+                            message = synthesisState.message,
+                            lang = lang,
+                        )
                     }
 
                     else -> Unit

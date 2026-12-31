@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.formatAiErrorMessage
 import com.example.data.StorageStats
 import com.example.data.VoiceRepository
 import com.example.data.audio.AudioExportHelper
@@ -405,7 +406,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "AI script generation failed", e)
-                _snackbarEvents.emit(e.localizedMessage ?: msg("স্ক্রিপ্ট তৈরি করা যায়নি।", "Failed to write script."))
+                _snackbarEvents.emit(
+                    formatAiErrorMessage(e, _appLanguage.value == AppLanguage.BN, msg("স্ক্রিপ্ট তৈরি করা যায়নি।", "Failed to write script."))
+                )
             } finally {
                 _isAiScriptWorking.value = false
             }
@@ -435,7 +438,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Script translation failed", e)
-                _snackbarEvents.emit(e.localizedMessage ?: msg("অনুবাদ করা যায়নি।", "Translation failed."))
+                _snackbarEvents.emit(
+                    formatAiErrorMessage(e, _appLanguage.value == AppLanguage.BN, msg("অনুবাদ করা যায়নি।", "Translation failed."))
+                )
             } finally {
                 _isAiScriptWorking.value = false
             }
@@ -460,7 +465,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Emotion enhancement failed", e)
-                _snackbarEvents.emit(e.localizedMessage ?: msg("আবেগ ট্যাগ যোগ করা যায়নি।", "Could not enhance emotions."))
+                _snackbarEvents.emit(
+                    formatAiErrorMessage(e, _appLanguage.value == AppLanguage.BN, msg("আবেগ ট্যাগ যোগ করা যায়নি।", "Could not enhance emotions."))
+                )
             } finally {
                 _isAiScriptWorking.value = false
             }
@@ -490,7 +497,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Script polish failed", e)
-                _snackbarEvents.emit(e.localizedMessage ?: msg("পলিশ করা যায়নি।", "Could not polish script."))
+                _snackbarEvents.emit(
+                    formatAiErrorMessage(e, _appLanguage.value == AppLanguage.BN, msg("পলিশ করা যায়নি।", "Could not polish script."))
+                )
             } finally {
                 _isAiScriptWorking.value = false
             }
@@ -600,7 +609,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             } catch (e: Exception) {
                 Log.e(TAG, "Chapter generation failed", e)
                 _synthesisState.value = SynthesisUiState.Error(
-                    e.localizedMessage ?: msg("অধ্যায় তৈরি করা যায়নি।", "Could not generate story chapters.")
+                    formatAiErrorMessage(e, _appLanguage.value == AppLanguage.BN, msg("অধ্যায় তৈরি করা যায়নি।", "Could not generate story chapters."))
                 )
             } finally {
                 _chapterProgress.value = null
@@ -760,7 +769,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "AI podcast dialogue failed", e)
-                _snackbarEvents.emit(e.localizedMessage ?: msg("পডকাস্ট স্ক্রিপ্ট তৈরি করা যায়নি।", "Could not generate dialogue."))
+                _snackbarEvents.emit(
+                    formatAiErrorMessage(e, _appLanguage.value == AppLanguage.BN, msg("পডকাস্ট স্ক্রিপ্ট তৈরি করা যায়নি।", "Could not generate dialogue."))
+                )
             } finally {
                 _isGeneratingPodcastScript.value = false
             }
@@ -812,7 +823,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             } catch (e: Exception) {
                 Log.e(TAG, "Podcast synthesis failed", e)
                 _podcastSynthState.value = SynthesisUiState.Error(
-                    e.localizedMessage ?: msg("পডকাস্ট তৈরি করা যায়নি।", "Could not generate podcast.")
+                    formatAiErrorMessage(e, _appLanguage.value == AppLanguage.BN, msg("পডকাস্ট তৈরি করা যায়নি।", "Could not generate podcast."))
                 )
             }
         }
@@ -985,7 +996,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             } catch (e: Exception) {
                 Log.e(TAG, "Voice analysis failed", e)
                 _analysisState.value = VoiceAnalysisUiState.Error(
-                    e.localizedMessage ?: msg("কণ্ঠ বিশ্লেষণ করা যায়নি।", "Voice analysis failed.")
+                    formatAiErrorMessage(e, _appLanguage.value == AppLanguage.BN, msg("কণ্ঠ বিশ্লেষণ করা যায়নি।", "Voice analysis failed."))
                 )
             }
         }
@@ -1023,7 +1034,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 Log.e(TAG, "Preview generation failed", e)
                 _analysisState.value = current.copy(
                     isGeneratingPreview = false,
-                    previewError = e.localizedMessage ?: msg("প্রিভিউ তৈরি করা যায়নি।", "Could not generate preview."),
+                    previewError = formatAiErrorMessage(e, _appLanguage.value == AppLanguage.BN, msg("প্রিভিউ তৈরি করা যায়নি।", "Could not generate preview.")),
                 )
             }
         }
@@ -1101,7 +1112,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             } catch (e: Exception) {
                 Log.e(TAG, "Speech synthesis failed", e)
                 _synthesisState.value = SynthesisUiState.Error(
-                    e.localizedMessage ?: msg("ভয়েস তৈরি করা যায়নি।", "Could not generate speech.")
+                    formatAiErrorMessage(e, _appLanguage.value == AppLanguage.BN, msg("ভয়েস তৈরি করা যায়নি।", "Could not generate speech."))
                 )
             }
         }
