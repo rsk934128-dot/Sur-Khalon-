@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.example.data.ai.AnalyzedVoiceResult
 import com.example.data.ai.VoiceAiService
+import com.example.ensureFirebaseInitialized
 import com.example.data.audio.AmbientMusicMixer
 import com.example.data.audio.AudioMasteringProcessor
 import com.example.data.audio.MasteringOptions
@@ -149,11 +150,20 @@ class VoiceRepository(
         }.getOrNull()
     }
 
+    private fun requireFirebaseReady() {
+        if (!ensureFirebaseInitialized(context)) {
+            throw IllegalStateException(
+                "Firebase কনফিগারেশন পাওয়া যায়নি। APK বিল্ড করার সময় app/google-services.json ফাইলটি যুক্ত করুন (অথবা GitHub Secret GOOGLE_SERVICES_JSON সেট করে নতুন APK তৈরি করুন)।"
+            )
+        }
+    }
+
     suspend fun analyzeVoiceSampleOnly(
         voiceName: String,
         sampleFile: File,
         mimeType: String,
     ): AnalyzedVoiceResult = withContext(Dispatchers.IO) {
+        requireFirebaseReady()
         val audioBytes = sampleFile.readBytes()
         aiService.analyzeVoiceSample(
             audioBytes = audioBytes,
@@ -169,6 +179,7 @@ class VoiceRepository(
         pitchOffsetSemitones: Int,
         languageCode: String,
     ): File = withContext(Dispatchers.IO) {
+        requireFirebaseReady()
         val sampleLine = if (languageCode.startsWith("en")) {
             "Hello! This is a quick preview of your customized voice profile in SwarClone."
         } else {
@@ -263,6 +274,7 @@ class VoiceRepository(
         masteringOptions: MasteringOptions = MasteringOptions(),
         pronunciationRules: List<PronunciationRuleEntity> = emptyList(),
     ): GeneratedClipEntity = withContext(Dispatchers.IO) {
+        requireFirebaseReady()
         val spokenText = applyPronunciationRules(scriptText, pronunciationRules)
         val result = aiService.synthesizeSpeech(
             scriptText = spokenText,
@@ -323,6 +335,7 @@ class VoiceRepository(
         masteringOptions: MasteringOptions = MasteringOptions(),
         pronunciationRules: List<PronunciationRuleEntity> = emptyList(),
     ): GeneratedClipEntity = withContext(Dispatchers.IO) {
+        requireFirebaseReady()
         val cleanedTurns = lines.mapNotNull { line ->
             val trimmed = line.text.trim()
             if (trimmed.isEmpty()) null
@@ -394,21 +407,25 @@ class VoiceRepository(
 
     suspend fun writeScript(topic: String, languageCode: String, toneLabel: String): String =
         withContext(Dispatchers.IO) {
+            requireFirebaseReady()
             aiService.writeVoiceoverScript(topic, languageCode, toneLabel)
         }
 
     suspend fun translateScript(text: String, targetLanguageCode: String): String =
         withContext(Dispatchers.IO) {
+            requireFirebaseReady()
             aiService.translateScript(text, targetLanguageCode)
         }
 
     suspend fun addEmotionTags(text: String): String =
         withContext(Dispatchers.IO) {
+            requireFirebaseReady()
             aiService.addEmotionTagsToScript(text)
         }
 
     suspend fun polishScript(text: String, mode: String, languageCode: String): String =
         withContext(Dispatchers.IO) {
+            requireFirebaseReady()
             aiService.polishScript(text, mode, languageCode)
         }
 
@@ -515,6 +532,7 @@ class VoiceRepository(
         pronunciationRules: List<PronunciationRuleEntity>,
         onProgress: (current: Int, total: Int) -> Unit,
     ): GeneratedClipEntity = withContext(Dispatchers.IO) {
+        requireFirebaseReady()
         val cleanChapters = chapters.map { it.trim() }.filter { it.isNotEmpty() }
         if (cleanChapters.isEmpty()) {
             throw IllegalArgumentException("Please enter at least one story chapter.")
@@ -602,6 +620,7 @@ class VoiceRepository(
         languageCode: String,
         turnCount: Int,
     ): List<Pair<Int, String>> = withContext(Dispatchers.IO) {
+        requireFirebaseReady()
         aiService.generatePodcastDialogue(topic, hostName, guestName, languageCode, turnCount)
     }
 

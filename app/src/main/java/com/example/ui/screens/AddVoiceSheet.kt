@@ -48,6 +48,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -679,6 +680,23 @@ fun AddVoiceSheet(
                                             value = trimRange,
                                             onValueChange = { trimRange = it },
                                             valueRange = 0f..maxMs,
+                                            colors = SliderDefaults.colors(
+                                                thumbColor = MaterialTheme.colorScheme.primary,
+                                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                            ),
+                                            track = { sliderState ->
+                                                SliderDefaults.Track(
+                                                    rangeSliderState = sliderState,
+                                                    modifier = Modifier.height(6.dp),
+                                                    thumbTrackGapSize = 4.dp,
+                                                    drawStopIndicator = null,
+                                                    colors = SliderDefaults.colors(
+                                                        activeTrackColor = MaterialTheme.colorScheme.primary,
+                                                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                                    ),
+                                                )
+                                            },
                                             modifier = Modifier.testTag("sample_trim_slider"),
                                         )
                                         Row(
@@ -695,6 +713,15 @@ fun AddVoiceSheet(
                                                 onClick = { onTrimSample(startMs, endMs) },
                                                 enabled = canApplyTrim,
                                                 shape = RoundedCornerShape(12.dp),
+                                                border = BorderStroke(
+                                                    1.dp,
+                                                    if (canApplyTrim) MaterialTheme.colorScheme.primary
+                                                    else MaterialTheme.colorScheme.outlineVariant,
+                                                ),
+                                                colors = ButtonDefaults.outlinedButtonColors(
+                                                    contentColor = MaterialTheme.colorScheme.primary,
+                                                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                                ),
                                                 modifier = Modifier
                                                     .height(48.dp)
                                                     .testTag("apply_trim_button"),
@@ -749,14 +776,24 @@ fun AddVoiceSheet(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.errorContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
                     ) {
                         Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.Top,
                         ) {
-                            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(analysisState.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                            Icon(
+                                Icons.Outlined.ErrorOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(20.dp).padding(top = 2.dp),
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = analysisState.message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
                         }
                     }
                 }
