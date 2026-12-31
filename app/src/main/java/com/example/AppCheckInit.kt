@@ -93,6 +93,34 @@ fun configureAppCheck(context: Context, intent: Intent?) {
     }
 }
 
+private const val TOKEN_STORE_PREFIX = "com.google.firebase.appcheck.store."
+
+private val UUID_REGEX = Regex(
+    "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
+
+data class FirebaseDiagnosticInfo(
+    val projectId: String,
+    val mobileSdkAppId: String,
+    val packageName: String,
+)
+
+fun getFirebaseDiagnosticInfo(context: Context): FirebaseDiagnosticInfo? {
+    val appContext = context.applicationContext ?: context
+    return try {
+        if (!ensureFirebaseInitialized(appContext)) return null
+        val options = FirebaseApp.getInstance().options
+        FirebaseDiagnosticInfo(
+            projectId = options.projectId.orEmpty(),
+            mobileSdkAppId = options.applicationId,
+            packageName = appContext.packageName,
+        )
+    } catch (e: Exception) {
+        Log.e(TAG, "Failed to read Firebase diagnostic info", e)
+        null
+    }
+}
+
 private fun debugStorePrefs(context: Context): android.content.SharedPreferences? {
     val appContext = context.applicationContext ?: context
     if (!ensureFirebaseInitialized(appContext)) return null
@@ -102,6 +130,8 @@ private fun debugStorePrefs(context: Context): android.content.SharedPreferences
         Context.MODE_PRIVATE
     )
 }
+
+fun isValidDebugTokenUuid(token: String): Boolean = UUID_REGEX.matches(token.trim())
 
 fun getCurrentAppCheckDebugToken(context: Context): String? {
     if (!BuildConfig.DEBUG) return null
@@ -115,17 +145,59 @@ fun getCurrentAppCheckDebugToken(context: Context): String? {
 
 fun saveAppCheckDebugToken(context: Context, token: String): Boolean {
     if (!BuildConfig.DEBUG) return false
+    val appContext = context.applicationContext ?: context
     val trimmed = token.trim()
     if (trimmed.isEmpty()) return false
     return try {
-        debugStorePrefs(context)
-            ?.edit()
-            ?.putString(DEBUG_SECRET_KEY, trimmed)
-            ?.commit()
-            ?: false
+        if (!ensureFirebaseInitialized(appContext)) return false
+        val persistenceKey = FirebaseApp.getInstance().persistenceKey
+        val saved = appContext.getSharedPreferences(
+            "$DEBUG_STORE_PREFIX$persistenceKey",
+            Context.MODE_PRIVATE
+        )
+            .edit()
+            .putString(DEBUG_SECRET_KEY, trimmed)
+            .commit()
+        // Clear cached App Check token so the fresh process immediately exchanges the new debug secret.
+        appContext.getSharedPreferences(
+            "$TOKEN_STORE_PREFIX$persistenceKey",
+            Context.MODE_PRIVATE
+        )
+            .edit()
+            .clear()
+            .commit()
+        saved
     } catch (e: Exception) {
         Log.e(TAG, "Failed to save App Check debug token", e)
         false
+    }
+}
+
+fun testAppCheckToken(context: Context, onResult: (Result<String>) -> Unit) {
+    val appContext = context.applicationContext ?: context
+    if (!ensureFirebaseInitialized(appContext)) {
+        onResult(Result.failure(IllegalStateException("FirebaseApp is not initialized.")))
+        return
+    }
+    FirebaseAppCheck.getInstance()
+        .getAppCheckToken(true)
+        .addOnSuccessListener { result ->
+            val tokenPreview = result.token.take(16)
+            onResult(Result.success(tokenPreview))
+        }
+        .addOnFailureListener { error ->
+            Log.e(TAG, "App Check token test failed", error)
+            onResult(Result.failure(error))
+        }
+}
+
+fun restartAppProcess(context: Context) {
+    val appContext = context.applicationContext ?: context
+    val launchIntent = appContext.packageManager.getLaunchIntentForPackage(appContext.packageName)
+    if (launchIntent != null) {
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        appContext.startActivity(launchIntent)
+        Runtime.getRuntime().exit(0)
     }
 }
 
@@ -155,12 +227,14 @@ fun formatAiErrorMessage(
     fallback: String,
 ): String {
     if (isAppCheckError(throwable)) {
+        val rawDetail = throwable?.message?.trim().orEmpty()
         return if (BuildConfig.DEBUG) {
-            if (isBangla) {
-                "Firebase App Check টোকেন অনুমোদিত নয়। এটি একটি Debug বিল্ড—নিচের 'App Check সেটআপ' বাটনে ট্যাপ করে আপনার ডিবাগ টোকেন কপি বা সংরক্ষণ করুন এবং অ্যাপটি পুনরায় চালু করুন।"
+            val base = if (isBangla) {
+                "Firebase App Check টোকেন অনুমোদিত নয়। নিচের 'App Check সেটআপ' বাটনে ট্যাপ করে সঠিক অ্যাপ ID যাচাই করুন, ডিবাগ টোকেন টেস্ট করুন অথবা সেভ করে অ্যাপ রিস্টার্ট করুন।"
             } else {
-                "Firebase App Check token is not registered for this Debug build. Tap \"Fix App Check\" below to copy your device debug token or paste a registered token, then restart the app."
+                "Firebase App Check token was rejected. Tap \"Fix App Check\" below to verify the exact Firebase App ID, test your token live, or save & restart the app."
             }
+            if (rawDetail.isNotBlank()) "$base\n($rawDetail)" else base
         } else {
             if (isBangla) {
                 "Firebase App Check যাচাইকরণ ব্যর্থ হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন অথবা নিবন্ধিত Release APK ও সঠিক reCAPTCHA কনফিগারেশন দিয়ে পুনরায় চেষ্টা করুন।"
@@ -171,4 +245,5 @@ fun formatAiErrorMessage(
     }
     return throwable?.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
 }
+
 

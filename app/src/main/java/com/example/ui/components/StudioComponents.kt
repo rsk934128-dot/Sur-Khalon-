@@ -95,11 +95,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.rounded.Refresh
 import com.example.BuildConfig
 import com.example.R
 import com.example.getCurrentAppCheckDebugToken
+import com.example.getFirebaseDiagnosticInfo
 import com.example.isAppCheckErrorMessage
+import com.example.isValidDebugTokenUuid
+import com.example.restartAppProcess
 import com.example.saveAppCheckDebugToken
+import com.example.testAppCheckToken
 import com.example.data.audio.BACKGROUND_MUSIC_TRACKS
 import com.example.data.audio.MasteringOptions
 import com.example.data.audio.MasteringPreset
@@ -1073,9 +1080,14 @@ fun AppCheckDebugTokenDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val diagInfo = remember { getFirebaseDiagnosticInfo(context) }
     val currentToken = remember { getCurrentAppCheckDebugToken(context).orEmpty() }
     var inputToken by remember { mutableStateOf(currentToken) }
-    var savedNotice by remember { mutableStateOf(false) }
+    var isTesting by remember { mutableStateOf(false) }
+    var testResultOk by remember { mutableStateOf<Boolean?>(null) }
+    var testResultMessage by remember { mutableStateOf<String?>(null) }
+    val trimmedInput = inputToken.trim()
+    val hasValidUuid = trimmedInput.isEmpty() || isValidDebugTokenUuid(trimmedInput)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1087,19 +1099,52 @@ fun AppCheckDebugTokenDialog(
             )
         },
         title = {
-            Text(tr(lang, "Firebase App Check ডিবাগ টোকেন", "Firebase App Check Setup"))
+            Text(tr(lang, "Firebase App Check সেটআপ", "Firebase App Check Setup"))
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(
                     text = tr(
                         lang,
-                        "এই Debug বিল্ডে AI ফিচার চালু করতে আপনার ডিভাইসের ডিবাগ টোকেনটি Firebase Console → App Check → Apps → Manage debug tokens-এ যোগ করুন, অথবা একটি নিবন্ধিত টোকেন নিচে সেভ করে অ্যাপটি পুনরায় চালু করুন।",
-                        "To use AI features on this Debug build, register this device's debug token in Firebase Console → App Check → Apps → Manage debug tokens, or paste a registered token below and restart the app.",
+                        "নিচের সঠিক Project ও App ID-এর অধীনে Manage debug tokens-এ টোকেনটি Value ঘরে পেস্ট করে Save করুন (Name ঘরে নয়)।",
+                        "In Firebase Console → App Check → Apps, select this exact App ID below, open Manage debug tokens, paste the UUID in the Value field, and click Save.",
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+
+                if (diagInfo != null) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = "Project: ${diagInfo.projectId}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = "Package: ${diagInfo.packageName}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = "App ID: ${diagInfo.mobileSdkAppId}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
+                        }
+                    }
+                }
 
                 if (currentToken.isNotBlank()) {
                     Surface(
@@ -1153,10 +1198,24 @@ fun AppCheckDebugTokenDialog(
                     value = inputToken,
                     onValueChange = {
                         inputToken = it
-                        savedNotice = false
+                        testResultOk = null
+                        testResultMessage = null
                     },
-                    label = { Text(tr(lang, "নিবন্ধিত ডিবাগ টোকেন", "Registered debug token")) },
+                    isError = !hasValidUuid,
+                    label = { Text(tr(lang, "নিবন্ধিত ডিবাগ টোকেন (UUID)", "Registered debug token (UUID)")) },
                     placeholder = { Text("xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx") },
+                    supportingText = if (!hasValidUuid) {
+                        {
+                            Text(
+                                text = tr(
+                                    lang,
+                                    "সঠিক UUID ফরম্যাট দিন (যেমন: 12345678-1234-1234-1234-123456789abc)",
+                                    "Use a valid UUID format (e.g. 12345678-1234-1234-1234-123456789abc)",
+                                ),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    } else null,
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
@@ -1164,16 +1223,81 @@ fun AppCheckDebugTokenDialog(
                         .testTag("app_check_token_input"),
                 )
 
-                if (savedNotice) {
-                    Text(
-                        text = tr(
-                            lang,
-                            "টোকেন সংরক্ষিত হয়েছে! পরিবর্তন কার্যকর করতে অ্যাপটি বন্ধ করে পুনরায় খুলুন।",
-                            "Token saved! Close and reopen the app for it to take effect.",
+                OutlinedButton(
+                    onClick = {
+                        isTesting = true
+                        testResultOk = null
+                        testResultMessage = null
+                        testAppCheckToken(context) { result ->
+                            isTesting = false
+                            result.onSuccess { preview ->
+                                testResultOk = true
+                                testResultMessage = tr(
+                                    lang,
+                                    "সফল! Firebase এই টোকেন গ্রহণ করেছে ($preview...)",
+                                    "Success! Firebase accepted this token ($preview...)",
+                                )
+                            }.onFailure { err ->
+                                testResultOk = false
+                                val detail = err.message ?: err.javaClass.simpleName
+                                testResultMessage = tr(
+                                    lang,
+                                    "ব্যর্থ: $detail",
+                                    "Failed: $detail",
+                                )
+                            }
+                        }
+                    },
+                    enabled = !isTesting,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("test_app_check_token_button"),
+                ) {
+                    if (isTesting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(tr(lang, "যাচাই হচ্ছে...", "Testing..."))
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(tr(lang, "টোকেন টেস্ট করুন", "Test Token Now"))
+                    }
+                }
+
+                if (testResultMessage != null && testResultOk != null) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (testResultOk == true) {
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                        } else {
+                            MaterialTheme.colorScheme.errorContainer
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (testResultOk == true) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error.copy(alpha = 0.5f),
                         ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = testResultMessage.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (testResultOk == true) {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            },
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
                 }
             }
         },
@@ -1182,7 +1306,12 @@ fun AppCheckDebugTokenDialog(
                 onClick = {
                     val ok = saveAppCheckDebugToken(context, inputToken)
                     if (ok) {
-                        savedNotice = true
+                        Toast.makeText(
+                            context,
+                            tr(lang, "টোকেন সেভ হয়েছে—অ্যাপ রিস্টার্ট হচ্ছে...", "Token saved — restarting app..."),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        restartAppProcess(context)
                     } else {
                         Toast.makeText(
                             context,
@@ -1191,10 +1320,10 @@ fun AppCheckDebugTokenDialog(
                         ).show()
                     }
                 },
-                enabled = inputToken.isNotBlank(),
+                enabled = trimmedInput.isNotEmpty() && hasValidUuid,
                 modifier = Modifier.testTag("save_app_check_token_button"),
             ) {
-                Text(tr(lang, "সেভ করুন", "Save Token"))
+                Text(tr(lang, "সেভ ও রিস্টার্ট", "Save & Restart"))
             }
         },
         dismissButton = {
