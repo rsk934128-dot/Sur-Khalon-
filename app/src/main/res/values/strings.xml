@@ -1,0 +1,67 @@
+<resources>
+    <string name="app_name">স্বর ক্লোন</string>
+
+    <!-- Navigation -->
+    <string name="nav_studio">স্টুডিও</string>
+    <string name="nav_voices">কণ্ঠ</string>
+    <string name="nav_library">লাইব্রেরি</string>
+
+    <!-- Studio Screen -->
+    <string name="studio_badge">AI ভয়েস ক্লোন স্টুডিও</string>
+    <string name="studio_hero_title">যেকোনো কথাকে দিন\nএকই কণ্ঠের প্রাণ</string>
+    <string name="studio_hero_subtitle">আপনার বা পছন্দের কণ্ঠ বিশ্লেষণ করে বাংলা ও ইংরেজিতে স্বাভাবিক স্পিচ তৈরি করুন।</string>
+    <string name="studio_active_voice_label">নির্বাচিত কণ্ঠ</string>
+    <string name="studio_change_voice">পরিবর্তন</string>
+    <string name="studio_script_label">আপনার কথা লিখুন</string>
+    <string name="studio_script_placeholder">এখানে বাংলা বা ইংরেজিতে যেকোনো বাক্য লিখুন যা এই কণ্ঠে তৈরি হবে...</string>
+    <string name="studio_tone_label">আবেগ ও ধরন</string>
+    <string name="studio_pace_label">কথার গতি</string>
+    <string name="studio_generate_button">এই কণ্ঠে ভয়েস তৈরি করুন</string>
+    <string name="studio_generating_label">ভয়েস তৈরি হচ্ছে...</string>
+    <string name="studio_latest_output">তৈরিকৃত ভয়েস</string>
+    <string name="studio_share_audio">শেয়ার করুন</string>
+    <string name="studio_copy_text">কপি</string>
+
+    <!-- Voices Screen -->
+    <string name="voices_title">কণ্ঠ প্রোফাইল</string>
+    <string name="voices_subtitle">আপনার কণ্ঠ রেকর্ড বা আপলোড করে স্টুডিও প্রোফাইল তৈরি করুন।</string>
+    <string name="voices_add_button">নতুন কণ্ঠ যোগ করুন</string>
+    <string name="voices_cloned_section">আপনার ক্লোন করা কণ্ঠ</string>
+    <string name="voices_presets_section">স্টুডিও প্রিসেট কণ্ঠ</string>
+    <string name="voices_empty_title">এখনও কোনো নিজস্ব কণ্ঠ নেই</string>
+    <string name="voices_empty_desc">মাত্র ১০–১৫ সেকেন্ডের পরিষ্কার অডিও রেকর্ড বা আপলোড করুন—AI আপনার কণ্ঠের টোন, পিচ ও ছন্দ বিশ্লেষণ করে ম্যাচিং ভয়েস প্রোফাইল তৈরি করবে।</string>
+    <string name="voices_transparency_note">দ্রষ্টব্য: আপনার নমুনা অডিওর পিচ, টোন, গতি ও উচ্চারণের ধরন বিশ্লেষণ করে কাছাকাছি মানের AI স্টুডিও কণ্ঠ ও স্টাইলে স্পিচ তৈরি করা হয়।</string>
+    <string name="voices_use_button">ব্যবহার করুন</string>
+    <string name="voices_selected_label">নির্বাচিত</string>
+
+    <!-- Add Voice Sheet -->
+    <string name="add_voice_title">নতুন কণ্ঠ বিশ্লেষণ ও ক্লোন</string>
+    <string name="add_voice_name_label">কণ্ঠের নাম</string>
+    <string name="add_voice_name_placeholder">যেমন: আমার কণ্ঠ, রাফির ভয়েস</string>
+    <string name="add_voice_mode_record">সরাসরি রেকর্ড</string>
+    <string name="add_voice_mode_upload">ফাইল আপলোড</string>
+    <string name="add_voice_sample_prompt_label">সেরা ফলের জন্য স্বাভাবিকভাবে পড়ুন:</string>
+    <string name="add_voice_sample_prompt_text">“আসসালামু আলাইকুম, আমি আমার নিজস্ব কণ্ঠে কথা বলছি। আজকের দিনটি বেশ সুন্দর এবং আমি চাই আমার কণ্ঠের স্বাভাবিক ছন্দ ও উষ্ণতা নিখুঁতভাবে তৈরি হোক।”</string>
+    <string name="add_voice_start_record">রেকর্ডিং শুরু</string>
+    <string name="add_voice_stop_record">থামান</string>
+    <string name="add_voice_pick_file">অডিও ফাইল নির্বাচন করুন</string>
+    <string name="add_voice_consent_text">আমি নিশ্চিত করছি যে এটি আমার নিজস্ব কণ্ঠ অথবা আমার কাছে এই কণ্ঠ ব্যবহারের স্পষ্ট অনুমতি রয়েছে।</string>
+    <string name="add_voice_analyze_button">AI দিয়ে কণ্ঠ বিশ্লেষণ করুন</string>
+    <string name="add_voice_analyzing">কণ্ঠের পিচ, টোন ও ছন্দ বিশ্লেষণ হচ্ছে...</string>
+
+    <!-- Library Screen -->
+    <string name="library_title">তৈরিকৃত লাইব্রেরি</string>
+    <string name="library_subtitle">আপনার তৈরি করা সকল অডিও ক্লিপ এখানে সংরক্ষিত থাকে।</string>
+    <string name="library_empty_title">কোনো ক্লিপ এখনও তৈরি হয়নি</string>
+    <string name="library_empty_desc">স্টুডিও থেকে আপনার প্রথম বাংলা বা ইংরেজি ভয়েস ক্লিপ তৈরি করুন—তা এখানে চলে আসবে।</string>
+    <string name="library_filter_all">সব</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_play_pause">প্লে বা পজ</string>
+    <string name="cd_delete">মুছে ফেলুন</string>
+    <string name="cd_share">অডিও শেয়ার করুন</string>
+    <string name="cd_copy_script">টেক্সট কপি করুন</string>
+    <string name="cd_close">বন্ধ করুন</string>
+    <string name="cd_studio_hero">স্টুডিও মাইক্রোফোন</string>
+    <string name="cd_toggle_theme">থিম পরিবর্তন করুন</string>
+</resources>

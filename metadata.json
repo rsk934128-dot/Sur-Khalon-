@@ -1,0 +1,6 @@
+{
+  "name": "স্বর ক্লোন",
+  "description": "AI-powered voice profiling and expressive speech synthesis studio in Bengali and English.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
